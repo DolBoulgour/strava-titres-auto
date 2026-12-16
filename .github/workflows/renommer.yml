@@ -1,0 +1,58 @@
+name: 2 - Renommer les sorties
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # toutes les 30 minutes (GitHub peut décaler de quelques minutes)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "run = nouvelles sorties seulement ; corriger = recalculer tout le mois en cours"
+        type: choice
+        options: [run, corriger]
+        default: run
+      dry_run:
+        description: "Simulation : afficher sans renommer"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: renommer
+  cancel-in-progress: false
+
+jobs:
+  renommer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Déchiffrer les jetons
+        env:
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+        run: |
+          if [ ! -f tokens.enc ]; then echo "Pas encore autorisé : lance d'abord le workflow 1."; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:STRAVA_CLIENT_SECRET -in tokens.enc -out tokens.json
+          cp tokens.json /tmp/tokens.avant
+      - name: Renommer
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          MODE: ${{ inputs.mode || 'run' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python3 strava_titres.py "$MODE" $DRY_RUN
+      - name: Enregistrer les jetons s'ils ont changé
+        if: always()
+        env:
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+        run: |
+          [ -f tokens.json ] || exit 0
+          if ! cmp -s tokens.json /tmp/tokens.avant; then
+            openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:STRAVA_CLIENT_SECRET -in tokens.json -out tokens.enc
+            git config user.name "strava-titres-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tokens.enc
+            git commit -m "Jetons Strava renouvelés"
+            git push
+          fi
+          rm -f tokens.json

@@ -1,0 +1,34 @@
+name: 1 - Autoriser Strava (une seule fois)
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "Le code copié depuis l'adresse localhost/?...code=XXXX"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  autoriser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Échanger le code contre les jetons
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          CODE: ${{ inputs.code }}
+        run: python3 strava_titres.py setup "$CODE"
+      - name: Chiffrer et enregistrer les jetons
+        env:
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:STRAVA_CLIENT_SECRET -in tokens.json -out tokens.enc
+          rm tokens.json
+          git config user.name "strava-titres-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tokens.enc
+          git commit -m "Autorisation Strava"
+          git push
