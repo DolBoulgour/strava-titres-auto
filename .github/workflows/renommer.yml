@@ -31,10 +31,11 @@ jobs:
         env:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
         run: |
-          if [ ! -f tokens.enc ]; then echo "Pas encore autorisé : lance d'abord le workflow 1."; exit 1; fi
+          if [ ! -f tokens.enc ]; then echo "Pas encore autorisé : lance d'abord le workflow 1."; echo "PAS_AUTORISE=1" >> "$GITHUB_ENV"; exit 0; fi
           openssl enc -d -aes-256-cbc -pbkdf2 -pass env:STRAVA_CLIENT_SECRET -in tokens.enc -out tokens.json
           cp tokens.json /tmp/tokens.avant
       - name: Renommer
+        if: env.PAS_AUTORISE != '1'
         env:
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
