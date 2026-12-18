@@ -14,3 +14,10 @@ La marche, la rando et les autres sports ne comptent pas.
 Secrets nécessaires (Settings > Secrets and variables > Actions) :
 `STRAVA_CLIENT_ID` et `STRAVA_CLIENT_SECRET`. Les jetons Strava sont stockés
 chiffrés dans `tokens.enc`.
+
+## Notifications push (ntfy)
+
+`ntfy.py` envoie une notification sur l'iPhone via l'appli gratuite **ntfy**.
+L'iPhone est abonné à un sujet secret, stocké dans le secret GitHub `NTFY_TOPIC`
+(quiconque connaît ce nom peut lire les notifs : ne pas le partager).
+Le workflow **3 - Notif de test (ntfy)** (lancement manuel) envoie une notif pour vérifier.
