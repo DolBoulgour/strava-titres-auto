@@ -1,0 +1,23 @@
+name: 3 - Notif de test (ntfy)
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Le texte de la notification"
+        required: true
+        default: "Ça marche ! Les notifs coaching arrivent bien sur ton iPhone 💪"
+
+permissions:
+  contents: read
+
+jobs:
+  notif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer la notification
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MESSAGE: ${{ inputs.message }}
+        run: python3 ntfy.py "$MESSAGE" "Coaching Strava" "running"
